@@ -1,0 +1,55 @@
+!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4b1022"><title>Admin | Tifoso Giallorosso</title>
+<style>
+:root{--red:#781d36;--deep:#4b1022;--gold:#f2c94c;--cream:#fff8e8;--ink:#24151a;--line:#eadde0}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,var(--deep),var(--red));color:white;padding:20px max(5%,calc((100% - 1050px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:900;color:var(--gold);font-size:1.1rem}header a{color:white;text-decoration:none}
+main{max-width:1050px;margin:28px auto;padding:0 16px}.intro{margin-bottom:20px}.intro h1{color:var(--red);margin-bottom:6px}.muted{color:#705c61;font-size:.92rem}.notice{padding:14px 16px;background:#fff0c2;border:1px solid #e8d18b;border-radius:12px;margin:16px 0 22px;line-height:1.45}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 24px #4213240d}.panel h2{color:var(--red);margin:0 0 14px;font-size:1.2rem}label{display:block;font-weight:750;margin:12px 0 6px}input,textarea{width:100%;padding:12px;border:1px solid #cdbdc2;border-radius:10px;font:inherit;background:#fff}textarea{min-height:145px;resize:vertical}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}button{border:0;border-radius:10px;padding:11px 15px;background:var(--gold);color:var(--deep);font-weight:850;cursor:pointer}button.secondary{background:#eee3e6}button.danger{background:#f8dce1;color:#781d36}.preview{border-left:4px solid var(--gold);padding:12px 14px;background:#fffaf0;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.posts{display:grid;gap:12px}.post{border:1px solid var(--line);border-radius:12px;padding:14px}.post h3{margin:0 0 5px;color:var(--red)}.post p{white-space:pre-wrap;margin:8px 0}.post small{color:#705c61}.post-actions{display:flex;gap:8px;flex-wrap:wrap}.wide{grid-column:1/-1}#export{width:100%;min-height:160px;font-family:ui-monospace,monospace;font-size:.85rem}.empty{color:#705c61;padding:18px;text-align:center;border:1px dashed #cdbdc2;border-radius:12px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style></head>
+<body>
+<header><div class="brand">🐺 TIFOSO GIALLOROSSO</div><a href="index.html">← Torna al sito</a></header>
+<main>
+<div class="intro"><h1>Area Admin ❤️💛</h1><p class="muted">Prepara e organizza le notizie della tua Roma.</p></div>
+<div class="notice"><strong>Nota importante:</strong> questa è una pagina statica. Le notizie vengono salvate solo nel browser di questo dispositivo: non vengono pubblicate automaticamente sul sito e questa pagina non ha un accesso protetto. Per una vera area admin online serve un servizio con autenticazione e database.</div>
+<div class="layout">
+<section class="panel">
+<h2 id="formTitle">Scrivi una notizia</h2>
+<label for="title">Titolo</label><input id="title" maxlength="110" placeholder="Es. Le ultime dalla Roma">
+<label for="date">Data</label><input id="date" type="date">
+<label for="body">Testo della notizia</label><textarea id="body" placeholder="Scrivi qui la notizia..."></textarea>
+<div class="row"><button id="save">Salva notizia</button><button class="secondary" id="clear">Svuota campi</button></div>
+<p id="status" class="muted" aria-live="polite"></p>
+</section>
+<section class="panel">
+<h2>Anteprima</h2><div class="preview"><strong id="previewTitle">Il titolo apparirà qui</strong><p id="previewDate" class="muted"></p><div id="previewBody">Il testo della notizia apparirà qui.</div></div>
+</section>
+<section class="panel wide">
+<h2>Notizie salvate su questo dispositivo</h2><div id="posts" class="posts"><div class="empty">Ancora nessuna notizia salvata.</div></div>
+</section>
+<section class="panel wide">
+<h2>Codice da copiare nel sito</h2><p class="muted">Dopo aver salvato le notizie, genera il codice HTML e inseriscilo nella sezione notizie del tuo index.html.</p>
+<div class="row"><button id="generate">Genera codice HTML</button><button class="secondary" id="copy">Copia codice</button></div>
+<label for="export">Codice HTML</label><textarea id="export" readonly placeholder="Qui apparirà il codice HTML delle notizie..."></textarea>
+</section>
+</div>
+</main>
+<script>
+const KEY='tg-admin-news-v1';let editingId=null;const $=id=>document.getElementById(id);
+function read(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
+function write(items){localStorage.setItem(KEY,JSON.stringify(items))}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function preview(){ $('previewTitle').textContent=$('title').value.trim()||'Il titolo apparirà qui';$('previewDate').textContent=$('date').value?new Date($('date').value+'T12:00:00').toLocaleDateString('it-IT'):'Data';$('previewBody').textContent=$('body').value.trim()||'Il testo della notizia apparirà qui.' }
+function resetForm(){editingId=null;$('title').value='';$('body').value='';$('date').value=new Date().toISOString().slice(0,10);$('formTitle').textContent='Scrivi una notizia';$('save').textContent='Salva notizia';preview()}
+function render(){const items=read().sort((a,b)=>b.date.localeCompare(a.date));$('posts').innerHTML='';if(!items.length){$('posts').innerHTML='<div class="empty">Ancora nessuna notizia salvata.</div>';return}for(const item of items){const el=document.createElement('article');el.className='post';const h=document.createElement('h3');h.textContent=item.title;const small=document.createElement('small');small.textContent=new Date(item.date+'T12:00:00').toLocaleDateString('it-IT');const p=document.createElement('p');p.textContent=item.body;const actions=document.createElement('div');actions.className='post-actions';const edit=document.createElement('button');edit.className='secondary';edit.textContent='Modifica';edit.onclick=()=>{editingId=item.id;$('title').value=item.title;$('date').value=item.date;$('body').value=item.body;$('formTitle').textContent='Modifica notizia';$('save').textContent='Aggiorna notizia';preview();window.scrollTo({top:0,behavior:'smooth'})};const del=document.createElement('button');del.className='danger';del.textContent='Elimina';del.onclick=()=>{if(confirm('Eliminare questa notizia?')){write(read().filter(x=>x.id!==item.id));render()}};actions.append(edit,del);el.append(h,small,p,actions);$('posts').append(el)}}
+$('title').addEventListener('input',preview);$('date').addEventListener('input',preview);$('body').addEventListener('input',preview);
+$('save').onclick=()=>{const title=$('title').value.trim(),body=$('body').value.trim(),date=$('date').value;if(!title||!body||!date){$('status').textContent='Inserisci titolo, data e testo.';return}const items=read();if(editingId){const i=items.findIndex(x=>x.id===editingId);if(i>=0)items[i]={...items[i],title,body,date}}else items.push({id:Date.now().toString(),title,body,date});write(items);$('status').textContent='Notizia salvata su questo dispositivo.';resetForm();render()};
+$('clear').onclick=()=>{resetForm();$('status').textContent='Campi svuotati.'};
+$('generate').onclick=()=>{const items=read().sort((a,b)=>b.date.localeCompare(a.date));$('export').value=items.map(x=>`<article class="news-card">\n  <h3>${escapeHTML(x.title)}</h3>\n  <small>${new Date(x.date+'T12:00:00').toLocaleDateString('it-IT')}</small>\n  <p>${escapeHTML(x.body).replace(/\n/g,'<br>')}</p>\n</article>`).join('\n\n')||'<!-- Nessuna notizia salvata -->'};
+$('copy').onclick=async()=>{if(!$('export').value){$('status').textContent='Prima genera il codice HTML.';return}try{await navigator.clipboard.writeText($('export').value);$('status').textContent='Codice copiato!'}catch{$('export').select();$('status').textContent='Seleziona e copia il codice manualmente.'}};
+resetForm();render();
+</script></body></html>
